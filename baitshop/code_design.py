@@ -1,5 +1,5 @@
 import pandas as pd
-import requests
+import json
 import csv
 import os
 import numpy as np
@@ -73,41 +73,46 @@ def filter_hd_gt4(csv_path):
 
     return binary_barcodes
 
-def download_ljcr_csv(v, k, t, output_path):
-    """Download codewords from the LJCR cover page and save as CSV.
+def download_ljcr_csv(v, k, t, output_path, cover_path):
+    """Read an LJCR cover from a local JSON file and save as headerless CSV.
 
     Args:
-        v, k, t: parameters for the LJCR cover show page
+        v, k, t: parameters selecting the JSON key C(v,k,t)
         output_path: path to save CSV (may include ~)
+        cover_path: path to covers.json with one cover key per line (may include ~)
     """
     # Expand user directory if ~ is used in the path
     output_path = os.path.expanduser(output_path)
 
-    url = f"https://ljcr.dmgordon.org/cover/show_cover.php?v={v}&k={k}&t={t}"
-    resp = requests.get(url)
-    resp.raise_for_status()
-
-    lines = []
-    for line in resp.text.splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        # Skip header or non-data lines
-        if not line[0].isdigit():
-            continue
-        parts = line.split()
-        # Keep only rows with exactly k entries (k columns expected)
-        if len(parts) == k:
-            lines.append(parts)
+    key = f'"C({v},{k},{t})"'
+    lines = None
+    # shortcut: uses covers.json's one-key-per-line layout; use a streaming parser if it changes.
+    with open(os.path.expanduser(cover_path), encoding="utf-8") as f:
+        for line in f:
+            name, separator, value = line.strip().partition(":")
+            if separator and name == key:
+                parts = [value]
+                for line in f:
+                    if line.lstrip().startswith('"') or line.strip() == "}":
+                        break
+                    parts.append(line)
+                lines = json.loads("".join(parts).rstrip().rstrip(","))
+                break
 
     if not lines:
         raise ValueError(f"No codewords found for v={v}, k={k}, t={t}.")
+    if not isinstance(lines, list) or any(
+        not isinstance(row, list) or len(row) != k
+        or any(type(index) is not int or not 1 <= index <= v for index in row)
+        or len(set(row)) != k
+        for row in lines
+    ):
+        raise ValueError(f"Codewords must contain {k} distinct integers from 1 to {v}.")
 
     # Write CSV
     with open(output_path, "w", newline="") as f:
         writer = csv.writer(f)
-        for row in lines:
-            writer.writerow(row)
+        writer.writerows(lines)
 
     print(f"Saved {len(lines)} codewords to {output_path}")
 
