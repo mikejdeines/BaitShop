@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "baitshop"
+version = "1.0.0"
+description = "A package for designing encoding probes for MERFISH."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+authors = [
+    {name = "Michael J. Deines", email = "michaeljdeines@gmail.com"},
+]
+dependencies = [
+    "biopython",
+    "pandas",
+    "seqfold",
+    "numpy>=1.24.4,<2.0.0",
+    "ViennaRNA",
+    "jax==0.6.2",
+    "ott-jax==0.6.0",
+    "scipy",
+    "scikit-learn",
+    "requests",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: MacOS :: MacOS X",
+    "Operating System :: POSIX :: Linux",
+]
+
+[project.urls]
+Homepage = "https://github.com/mikejdeines/BaitShop"
+Issues = "https://github.com/mikejdeines/BaitShop/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["baitshop*"]
+namespaces = false
